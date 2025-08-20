@@ -1,0 +1,232 @@
+import { useContext, useEffect, useState } from "react";
+import { AppContext } from "../context/AppContext";
+import { assets, JobCategories, JobLocations } from "../assets/assets";
+import JobCard from "./JobCard";
+
+const JobListing = () => {
+  const { isSearched, searchFilter, setSearchFilter, jobs } =
+    useContext(AppContext);
+
+  const [showFilter, setShowFilter] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedLocations, setSelectedLocations] = useState([]);
+
+  const [filteredJobs, setFilteredJobs] = useState(jobs);
+
+  const handleCategoryChange = (category) => {
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((c) => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  const handleLocationChange = (location) => {
+    setSelectedLocations((prev) =>
+      prev.includes(location)
+        ? prev.filter((c) => c !== location)
+        : [...prev, location]
+    );
+  };
+
+  useEffect(() => {
+    const matchesCategory = (job) =>
+      selectedCategories.length === 0 ||
+      selectedCategories.includes(job.category);
+
+    const matchesLocation = (job) =>
+      selectedLocations.length === 0 ||
+      selectedLocations.includes(job.location);
+
+    const matchesTitle = (job) =>
+      searchFilter.title === "" ||
+      job.title.toLowerCase().includes(searchFilter.title.toLowerCase());
+
+    const matchesSearchLocation = (job) =>
+      searchFilter.location === "" ||
+      job.location.toLowerCase().includes(searchFilter.location.toLowerCase());
+
+    const newFilteredJobs = jobs
+      .slice()
+      .reverse()
+      .filter(
+        (job) =>
+          matchesCategory(job) &&
+          matchesLocation(job) &&
+          matchesTitle(job) &&
+          matchesSearchLocation(job)
+      );
+
+    setFilteredJobs(newFilteredJobs);
+    setCurrentPage(1);
+  }, [jobs, selectedCategories, selectedLocations, searchFilter]);
+
+  return (
+    <div className="container 2xl:px-20 mx-auto flex flex-col lg:flex-row lg:gap-6 max-lg:space-y-8 py-10">
+      {/* Sidebar */}
+      <div className="w-full lg:w-1/4 bg-white px-5 py-6 shadow-2xl rounded-2xl border border-gray-200 transition-all duration-300 hover:shadow-2xl">
+        {/* Current Search Filter Tags */}
+        {isSearched && (searchFilter.title || searchFilter.location) && (
+          <>
+            <h3 className="font-semibold text-lg mb-4 text-gray-700">
+              Current Search
+            </h3>
+            <div className="mb-4 text-gray-600 flex flex-wrap gap-2">
+              {searchFilter.title && (
+                <span className="inline-flex items-center gap-2.5 bg-blue-50 border border-blue-200 px-4 py-1.5 rounded-full text-sm">
+                  {searchFilter.title}
+                  <img
+                    onClick={() =>
+                      setSearchFilter((prev) => ({ ...prev, title: "" }))
+                    }
+                    className="cursor-pointer h-4"
+                    src={assets.cross_icon}
+                    alt=""
+                  />
+                </span>
+              )}
+              {searchFilter.location && (
+                <span className="inline-flex items-center gap-2.5 bg-red-50 border border-red-200 px-4 py-1.5 rounded-full text-sm">
+                  {searchFilter.location}
+                  <img
+                    onClick={() =>
+                      setSearchFilter((prev) => ({ ...prev, location: "" }))
+                    }
+                    className="cursor-pointer h-4"
+                    src={assets.cross_icon}
+                    alt=""
+                  />
+                </span>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Mobile Toggle */}
+        <button
+          onClick={() => setShowFilter((prev) => !prev)}
+          className="px-6 py-2 rounded-md border border-gray-300 lg:hidden bg-white hover:bg-gray-100 shadow-sm transition-all duration-200 text-sm font-medium text-gray-700"
+        >
+          {showFilter ? "Close Filters" : "Show Filters"}
+        </button>
+
+        {/* Filters */}
+        <div className={`${showFilter ? "" : "max-lg:hidden"} mt-6 space-y-10`}>
+          {/* Category */}
+          <div className="bg-white border border-gray-200 rounded-xl shadow-md p-5 transition-all duration-300 hover:shadow-2xl hover:scale-105 transform">
+            <h4 className="font-semibold text-lg mb-4 text-gray-700">
+              Search by Categories
+            </h4>
+            <ul className="space-y-3 text-gray-600 text-sm">
+              {JobCategories.map((category, index) => (
+                <li
+                  key={index}
+                  className="flex items-center gap-3 p-2 rounded-md hover:bg-blue-100 transition-all duration-200"
+                >
+                  <input
+                    className="scale-125 accent-blue-500"
+                    type="checkbox"
+                    onChange={() => handleCategoryChange(category)}
+                    checked={selectedCategories.includes(category)}
+                  />
+                  <label className="cursor-pointer">{category}</label>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Location */}
+          <div className="bg-white border border-gray-200 rounded-xl shadow-md p-5 transition-all duration-300 hover:shadow-2xl hover:scale-105 transform">
+            <h4 className="font-semibold text-lg mb-4 text-gray-700">
+              Search by Location
+            </h4>
+            <ul className="space-y-3 text-gray-600 text-sm">
+              {JobLocations.map((location, index) => (
+                <li
+                  key={index}
+                  className="flex items-center gap-3 p-2 rounded-md hover:bg-purple-100 transition-all duration-200"
+                >
+                  <input
+                    className="scale-125 accent-purple-500"
+                    type="checkbox"
+                    onChange={() => handleLocationChange(location)}
+                    checked={selectedLocations.includes(location)}
+                  />
+                  <label className="cursor-pointer">{location}</label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Job Listings Section */}
+      <section className="w-full lg:w-3/4 text-gray-800 max-lg:px-4">
+        <div className="bg-white shadow-2xl rounded-xl p-6 border border-gray-100">
+          <h3 className="font-semibold text-2xl sm:text-3xl mb-2 text-gray-800">
+            Latest Jobs
+          </h3>
+          <p className="mb-8 text-gray-500">
+            Get your desired job from top companies
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filteredJobs
+              .slice((currentPage - 1) * 6, currentPage * 6)
+              .map((job, index) => (
+                <JobCard key={index} job={job} />
+              ))}
+          </div>
+
+          {/* Pagination */}
+          {filteredJobs.length > 0 && (
+            <div className="flex items-center justify-center space-x-2 mt-10">
+              <a href="#job-list">
+                <img
+                  onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
+                  className="h-6 cursor-pointer"
+                  src={assets.left_arrow_icon}
+                  alt="prev"
+                />
+              </a>
+              {Array.from({ length: Math.ceil(filteredJobs.length / 6) }).map(
+                (_, index) => (
+                  <a key={index} href="#job-list">
+                    <button
+                      onClick={() => setCurrentPage(index + 1)}
+                      className={`w-10 h-10 flex items-center justify-center border rounded-full text-sm ${
+                        currentPage === index + 1
+                          ? "bg-blue-500 text-white"
+                          : "text-gray-600 border-gray-300 hover:bg-gray-100"
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  </a>
+                )
+              )}
+              <a href="#job-list">
+                <img
+                  onClick={() =>
+                    setCurrentPage(
+                      Math.min(
+                        currentPage + 1,
+                        Math.ceil(filteredJobs.length / 6)
+                      )
+                    )
+                  }
+                  className="h-6 cursor-pointer"
+                  src={assets.right_arrow_icon}
+                  alt="next"
+                />
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default JobListing;
